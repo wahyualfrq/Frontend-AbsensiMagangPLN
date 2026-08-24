@@ -1,13 +1,34 @@
 import React, { useState } from 'react';
 import AppLayout from '../components/layout/AppLayout';
+import Pagination from '../components/admin/Pagination';
+import { useParticipants } from '../hooks/useParticipants';
+import { participantService } from '../services/participantService';
 
 export default function DataPesertaMagangPage() {
-  const [searchVal, setSearchVal] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [divisionFilter, setDivisionFilter] = useState('all');
+  const {
+    searchVal,
+    setSearchVal,
+    statusFilter,
+    setStatusFilter,
+    divisionFilter,
+    setDivisionFilter,
+    currentPage,
+    setCurrentPage,
+    loading,
+    error,
+    totalCount,
+    activeCount,
+    finishedCount,
+    participantsData,
+    lastPage,
+    handleReset,
+    refetch,
+  } = useParticipants();
+
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [selectedDetail, setSelectedDetail] = useState(null);
   const [editModalOpen, setEditModalOpen] = useState(false);
+
   const [editForm, setEditForm] = useState({
     id: '',
     nik: '',
@@ -22,108 +43,6 @@ export default function DataPesertaMagangPage() {
     end_date: '',
   });
 
-  const initialParticipants = [
-    {
-      id: 1,
-      nik: '1234567891234',
-      name: 'Wasilah Maulia',
-      gender: 'Perempuan',
-      phone: '0812-7890-2234',
-      university: 'Universitas Multi Data Palembang',
-      division: 'Perencanaan',
-      mentor_name: 'Ismail',
-      location: 'UID 2JB',
-      progress: 30,
-      status: 'active',
-      start_date: '2026-06-29',
-      end_date: '2026-08-30',
-      date_range: '29 Juni - 30 Agustus 2026',
-    },
-    {
-      id: 2,
-      nik: '1234567891235',
-      name: 'Wahyudi Alfurqon',
-      gender: 'Laki-laki',
-      phone: '0812-7890-2235',
-      university: 'Politeknik Negeri Sriwijaya',
-      division: 'IT',
-      mentor_name: 'Budi',
-      location: 'UID 2JB',
-      progress: 45,
-      status: 'active',
-      start_date: '2026-06-29',
-      end_date: '2026-08-30',
-      date_range: '29 Juni - 30 Agustus 2026',
-    },
-    {
-      id: 3,
-      nik: '1234567891236',
-      name: 'Upin Sarifuddin',
-      gender: 'Laki-laki',
-      phone: '0812-7890-2236',
-      university: 'Universitas Malaysia',
-      division: 'Humas',
-      mentor_name: 'Andi',
-      location: 'UID 2JB',
-      progress: 10,
-      status: 'active',
-      start_date: '2026-06-29',
-      end_date: '2026-08-30',
-      date_range: '29 Juni - 30 Agustus 2026',
-    },
-    {
-      id: 4,
-      nik: '1234567891237',
-      name: 'Putri Fathonah',
-      gender: 'Perempuan',
-      phone: '0812-7890-2237',
-      university: 'Universitas Sriwijaya',
-      division: 'Humas',
-      mentor_name: 'Dewi',
-      location: 'UID 2JB',
-      progress: 65,
-      status: 'active',
-      start_date: '2026-06-29',
-      end_date: '2026-08-30',
-      date_range: '29 Juni - 30 Agustus 2026',
-    },
-    {
-      id: 5,
-      nik: '1234567891238',
-      name: 'Fizi Ramadhan',
-      gender: 'Laki-laki',
-      phone: '0812-7890-2238',
-      university: 'Universitas Multi Data Palembang',
-      division: 'Distribusi',
-      mentor_name: 'Rahmat',
-      location: 'UID 2JB',
-      progress: 100,
-      status: 'finished',
-      start_date: '2026-06-29',
-      end_date: '2026-08-30',
-      date_range: '29 Juni - 30 Agustus 2026',
-    },
-  ];
-
-  const [participants, setParticipants] = useState(initialParticipants);
-
-  const totalCount = participants.length;
-  const activeCount = participants.filter((p) => p.status === 'active').length;
-  const finishedCount = participants.filter((p) => p.status === 'finished').length;
-
-  const filteredParticipants = participants.filter((p) => {
-    const matchesSearch =
-      !searchVal ||
-      p.name.toLowerCase().includes(searchVal.toLowerCase()) ||
-      p.university.toLowerCase().includes(searchVal.toLowerCase()) ||
-      p.division.toLowerCase().includes(searchVal.toLowerCase());
-
-    const matchesStatus = statusFilter === 'all' || p.status === statusFilter;
-    const matchesDivision = divisionFilter === 'all' || p.division === divisionFilter;
-
-    return matchesSearch && matchesStatus && matchesDivision;
-  });
-
   const openDetail = (p) => {
     setSelectedDetail(p);
     setDetailModalOpen(true);
@@ -135,7 +54,7 @@ export default function DataPesertaMagangPage() {
       id: p.id,
       nik: p.nik,
       name: p.name,
-      gender: p.gender,
+      gender: p.gender || 'Laki-laki',
       phone: p.phone,
       university_name: p.university,
       division_name: p.division,
@@ -147,46 +66,64 @@ export default function DataPesertaMagangPage() {
     setEditModalOpen(true);
   };
 
-  const handleEditSubmit = (e) => {
+  const handleEditSubmit = async (e) => {
     e.preventDefault();
-    setParticipants(
-      participants.map((p) =>
-        p.id === editForm.id
-          ? {
-              ...p,
-              name: editForm.name,
-              gender: editForm.gender,
-              phone: editForm.phone,
-              university: editForm.university_name,
-              division: editForm.division_name,
-              mentor_name: editForm.mentor_name,
-              status: editForm.status,
-            }
-          : p
-      )
-    );
-    setEditModalOpen(false);
+    try {
+      const res = await participantService.updateParticipant(editForm.id, {
+        name: editForm.name,
+        gender: editForm.gender,
+        phone: editForm.phone,
+        university: editForm.university_name,
+        division: editForm.division_name,
+        mentor_name: editForm.mentor_name,
+        status: editForm.status,
+      });
+
+      if (res && res.success) {
+        setEditModalOpen(false);
+        refetch();
+      }
+    } catch (err) {
+      // Error handling
+    }
   };
 
   return (
-    <AppLayout searchVal={searchVal} setSearchVal={setSearchVal}>
-      <div className="space-y-6 font-sans">
+    <AppLayout searchVal={searchVal} setSearchVal={setSearchVal} notificationCount={2}>
+      <div className="space-y-6 font-sans select-none">
         {/* 1. PAGE TITLE & 3 SUMMARY CARDS */}
         <div className="space-y-5">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Data Peserta Magang</h1>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+            {/* Card 1: Total Peserta */}
             <div className="bg-[#CDD1D6] border border-slate-300/80 rounded-2xl p-5 shadow-2xs space-y-1">
               <span className="text-xs font-bold text-slate-700 block">Total Peserta</span>
-              <span className="text-3xl font-extrabold text-slate-900 block leading-none">{totalCount}</span>
+              {loading ? (
+                <div className="h-8 w-16 bg-slate-300 animate-pulse rounded-lg mt-1"></div>
+              ) : (
+                <span className="text-3xl font-extrabold text-slate-900 block leading-none">{totalCount}</span>
+              )}
             </div>
+
+            {/* Card 2: Aktif */}
             <div className="bg-[#CDD1D6] border border-slate-300/80 rounded-2xl p-5 shadow-2xs space-y-1">
               <span className="text-xs font-bold text-slate-700 block">Aktif</span>
-              <span className="text-3xl font-extrabold text-slate-900 block leading-none">{activeCount}</span>
+              {loading ? (
+                <div className="h-8 w-16 bg-slate-300 animate-pulse rounded-lg mt-1"></div>
+              ) : (
+                <span className="text-3xl font-extrabold text-slate-900 block leading-none">{activeCount}</span>
+              )}
             </div>
+
+            {/* Card 3: Selesai */}
             <div className="bg-[#CDD1D6] border border-slate-300/80 rounded-2xl p-5 shadow-2xs space-y-1">
               <span className="text-xs font-bold text-slate-700 block">Selesai</span>
-              <span className="text-3xl font-extrabold text-slate-900 block leading-none">{finishedCount}</span>
+              {loading ? (
+                <div className="h-8 w-16 bg-slate-300 animate-pulse rounded-lg mt-1"></div>
+              ) : (
+                <span className="text-3xl font-extrabold text-slate-900 block leading-none">{finishedCount}</span>
+              )}
             </div>
           </div>
 
@@ -203,6 +140,7 @@ export default function DataPesertaMagangPage() {
                 value={searchVal}
                 onChange={(e) => setSearchVal(e.target.value)}
                 placeholder="Search ..."
+                aria-label="Pencarian Data Peserta Magang"
                 className="w-full py-2.5 pl-10 pr-4 bg-slate-200/90 border border-slate-300/80 rounded-2xl text-xs font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-pln-blue focus:bg-white transition-all shadow-2xs"
               />
             </div>
@@ -211,6 +149,7 @@ export default function DataPesertaMagangPage() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
+                aria-label="Filter Status Peserta Magang"
                 className="w-full py-2.5 pl-4 pr-10 bg-white border border-slate-300 rounded-2xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-pln-blue focus:bg-white transition-all shadow-2xs appearance-none cursor-pointer"
               >
                 <option value="all">Semua status</option>
@@ -228,6 +167,7 @@ export default function DataPesertaMagangPage() {
               <select
                 value={divisionFilter}
                 onChange={(e) => setDivisionFilter(e.target.value)}
+                aria-label="Filter Divisi Peserta Magang"
                 className="w-full py-2.5 pl-4 pr-10 bg-white border border-slate-300 rounded-2xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-pln-blue focus:bg-white transition-all shadow-2xs appearance-none cursor-pointer"
               >
                 <option value="all">Semua divisi</option>
@@ -246,11 +186,7 @@ export default function DataPesertaMagangPage() {
             {(searchVal || statusFilter !== 'all' || divisionFilter !== 'all') && (
               <button
                 type="button"
-                onClick={() => {
-                  setSearchVal('');
-                  setStatusFilter('all');
-                  setDivisionFilter('all');
-                }}
+                onClick={handleReset}
                 className="px-4 py-2.5 rounded-2xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-extrabold text-xs transition flex items-center justify-center shrink-0 cursor-pointer shadow-2xs"
               >
                 Reset
@@ -259,10 +195,31 @@ export default function DataPesertaMagangPage() {
           </div>
         </div>
 
+        {/* Error Alert State */}
+        {error && (
+          <div role="alert" className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center justify-between text-xs font-bold text-rose-700">
+            <div className="flex items-center space-x-2">
+              <span>⚠️</span>
+              <span>{error}</span>
+            </div>
+            <button
+              type="button"
+              onClick={refetch}
+              className="px-4 py-1.5 bg-rose-600 text-white rounded-xl text-xs font-extrabold hover:bg-rose-700 transition cursor-pointer"
+            >
+              Coba lagi
+            </button>
+          </div>
+        )}
+
         {/* 3. PARTICIPANT CARDS LIST */}
         <div className="space-y-3.5">
-          {filteredParticipants.length > 0 ? (
-            filteredParticipants.map((p) => (
+          {loading ? (
+            [1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-20 bg-slate-200/80 animate-pulse rounded-3xl"></div>
+            ))
+          ) : participantsData.length > 0 ? (
+            participantsData.map((p) => (
               <div
                 key={p.id}
                 onClick={() => openDetail(p)}
@@ -327,7 +284,16 @@ export default function DataPesertaMagangPage() {
           )}
         </div>
 
-        {/* 4. DETAIL MODAL (WIREFRAME GAMBAR 2) */}
+        {/* 4. CENTERED FUNCTIONAL PAGINATION COMPONENT (Matches Wireframe Exactly) */}
+        <div className="flex justify-center items-center pt-6 pb-2">
+          <Pagination
+            currentPage={currentPage}
+            lastPage={lastPage}
+            onPageChange={setCurrentPage}
+          />
+        </div>
+
+        {/* 5. DETAIL MODAL */}
         {detailModalOpen && selectedDetail && (
           <div
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 sm:p-6"
@@ -426,7 +392,7 @@ export default function DataPesertaMagangPage() {
           </div>
         )}
 
-        {/* 5. EDIT MODAL */}
+        {/* 6. EDIT MODAL */}
         {editModalOpen && (
           <div
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 sm:p-6"

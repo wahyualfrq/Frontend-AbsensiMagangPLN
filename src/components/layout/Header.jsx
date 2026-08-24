@@ -31,7 +31,7 @@ export default function Header({ onToggleMobileSidebar, searchVal, setSearchVal,
   ];
 
   return (
-    <header class="bg-[#9BA0A6] py-3.5 px-4 sm:px-6 lg:px-8 flex items-center justify-between font-sans shadow-xs">
+    <header className="bg-[#EBF1F5] py-3.5 px-4 sm:px-6 lg:px-8 flex items-center justify-between font-sans shadow-2xs border-b border-slate-200/80">
       {/* Left Section: Mobile Drawer Toggle & Search Bar */}
       <div class="flex items-center space-x-3 flex-1 max-w-md">
         <button
@@ -116,19 +116,6 @@ export default function Header({ onToggleMobileSidebar, searchVal, setSearchVal,
                     </div>
                   </div>
                 ))}
-              </div>
-
-              <div class="p-2.5 bg-slate-50 rounded-b-2xl text-center border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNotifOpen(false);
-                    navigate('/leave-requests');
-                  }}
-                  class="text-xs font-bold text-[#00A2E9] hover:underline block py-1 w-full"
-                >
-                  Lihat Semua
-                </button>
               </div>
             </div>
           )}
