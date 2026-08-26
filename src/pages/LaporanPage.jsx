@@ -37,7 +37,6 @@ export default function LaporanPage() {
     handleReset,
     handleExportExcel,
     handleExportPdf,
-    refetch,
   } = useReports();
 
   return (
@@ -45,7 +44,12 @@ export default function LaporanPage() {
       <div className="space-y-6 font-sans select-none">
         {/* 1. PAGE HEADER & EXPORT BUTTONS */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Laporan</h1>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">Laporan Peserta Magang</h1>
+            <p className="text-xs text-slate-500 font-semibold mt-0.5">
+              Rekap data kehadiran dan aktivitas peserta magang
+            </p>
+          </div>
 
           <ReportExportButtons
             isExportingExcel={isExportingExcel}
@@ -87,11 +91,10 @@ export default function LaporanPage() {
           data={reportsData}
           loading={loading}
           error={error}
-          onRetry={refetch}
         />
 
-        {/* 5. CENTERED FUNCTIONAL PAGINATION COMPONENT */}
-        <div className="flex justify-center items-center pt-4 pb-2">
+        {/* 5. CENTERED FUNCTIONAL PAGINATION */}
+        <div className="flex justify-center items-center pt-2 pb-4">
           <Pagination
             currentPage={currentPage}
             lastPage={lastPage}

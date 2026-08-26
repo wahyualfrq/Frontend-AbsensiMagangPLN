@@ -21,3 +21,7 @@ export function downloadBlob(blob, filename) {
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+
+export function downloadFile(blob, filename) {
+  return downloadBlob(blob, filename);
+}

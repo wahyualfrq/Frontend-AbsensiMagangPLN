@@ -6,6 +6,7 @@ export default function FileReviewPanel({
   onClose,
   onOpenValidateModal,
   onOpenRejectModal,
+  isMonitoringMode = false,
 }) {
   const [adminNotes, setAdminNotes] = useState(item?.admin_notes || '');
 
@@ -21,14 +22,16 @@ export default function FileReviewPanel({
       {/* 1. Header Bar: Title & Close Button */}
       <div className="flex items-center justify-between border-b border-slate-200 pb-3">
         <h2 className="text-lg font-extrabold text-slate-900 tracking-tight">File Review</h2>
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 hover:bg-slate-200 flex items-center justify-center transition cursor-pointer"
-          aria-label="Tutup File Review"
-        >
-          ✕
-        </button>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 hover:bg-slate-200 flex items-center justify-center transition cursor-pointer"
+            aria-label="Tutup File Review"
+          >
+            ✕
+          </button>
+        )}
       </div>
 
       {/* 2. Participant Profile Header Card */}
@@ -114,8 +117,8 @@ export default function FileReviewPanel({
         )}
       </div>
 
-      {/* 5. Catatan Admin Input */}
-      {isPending && (
+      {/* 5. Catatan Admin Input (Only for Admin Mode, Hidden for Monitoring Mode) */}
+      {isPending && !isMonitoringMode && (
         <div className="space-y-1.5 text-left">
           <label className="block text-xs font-bold text-slate-800">Catatan admin (opsional)</label>
           <textarea
@@ -128,32 +131,34 @@ export default function FileReviewPanel({
         </div>
       )}
 
-      {/* 6. Validation Action Buttons */}
-      {isPending ? (
-        <div className="grid grid-cols-2 gap-3 pt-2">
-          <button
-            type="button"
-            onClick={() => onOpenValidateModal(adminNotes)}
-            className="py-3 px-4 rounded-2xl bg-[#22C55E] hover:bg-[#16a34a] text-white font-extrabold text-xs transition cursor-pointer shadow-md shadow-emerald-500/20 text-center"
-          >
-            VALIDASI
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenRejectModal(adminNotes)}
-            className="py-3 px-4 rounded-2xl bg-[#EF4444] hover:bg-rose-600 text-white font-extrabold text-xs transition cursor-pointer shadow-md shadow-rose-500/20 text-center"
-          >
-            INVALIDASI
-          </button>
-        </div>
-      ) : isVerified ? (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-center text-xs font-extrabold text-emerald-700">
-          ✓ Pengajuan telah divalidasi.
-        </div>
-      ) : (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-2xl text-center text-xs font-extrabold text-rose-700">
-          ✕ Pengajuan telah ditolak.
-        </div>
+      {/* 6. Action Buttons for Admin (Hidden for Monitoring Mode) */}
+      {!isMonitoringMode && (
+        isPending ? (
+          <div className="grid grid-cols-2 gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => onOpenValidateModal && onOpenValidateModal(adminNotes)}
+              className="py-3 px-4 rounded-2xl bg-[#22C55E] hover:bg-[#16a34a] text-white font-extrabold text-xs transition cursor-pointer shadow-md shadow-emerald-500/20 text-center"
+            >
+              VALIDASI
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenRejectModal && onOpenRejectModal(adminNotes)}
+              className="py-3 px-4 rounded-2xl bg-[#EF4444] hover:bg-rose-600 text-white font-extrabold text-xs transition cursor-pointer shadow-md shadow-rose-500/20 text-center"
+            >
+              INVALIDASI
+            </button>
+          </div>
+        ) : isVerified ? (
+          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-center text-xs font-extrabold text-emerald-700">
+            ✓ Pengajuan telah divalidasi.
+          </div>
+        ) : (
+          <div className="p-3 bg-rose-50 border border-rose-200 rounded-2xl text-center text-xs font-extrabold text-rose-700">
+            ✕ Pengajuan telah ditolak.
+          </div>
+        )
       )}
     </div>
   );

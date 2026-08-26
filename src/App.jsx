@@ -15,10 +15,41 @@ import KonfirmasiIzinPage from './pages/KonfirmasiIzinPage';
 import DataPesertaMagangPage from './pages/DataPesertaMagangPage';
 import LaporanPage from './pages/LaporanPage';
 
+// Monitoring Pages
+import MonitoringDashboardPage from './pages/monitoring/MonitoringDashboardPage';
+import MonitoringKonfirmasiAkunPage from './pages/monitoring/MonitoringKonfirmasiAkunPage';
+import MonitoringKonfirmasiIzinPage from './pages/monitoring/MonitoringKonfirmasiIzinPage';
+import MonitoringDataPesertaPage from './pages/monitoring/MonitoringDataPesertaPage';
+import MonitoringLaporanPage from './pages/monitoring/MonitoringLaporanPage';
+
+// Error Boundary
+import { ErrorBoundary } from './components/common/ErrorBoundary';
+
+// Guard for Admin Only Routes
+function AdminOnlyRoute({ children }) {
+  const userRole = localStorage.getItem('user_role');
+  if (userRole === 'monitoring') {
+    return <Navigate to="/monitoring" replace />;
+  }
+  return children;
+}
+
+// Guard for Monitoring Routes
+function MonitoringRoute({ children }) {
+  const userRole = localStorage.getItem('user_role');
+  const userToken = localStorage.getItem('auth_token');
+
+  if (!userRole || !userToken) {
+    return <Navigate to="/login" replace />;
+  }
+  return <ErrorBoundary>{children}</ErrorBoundary>;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Public & Participant Routes */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/landing" element={<LandingPage />} />
         <Route path="/register" element={<RegistrationPage />} />
@@ -33,11 +64,139 @@ export default function App() {
         <Route path="/leave-requests" element={<PengajuanIzinPage />} />
         <Route path="/pengajuan-izin" element={<PengajuanIzinPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/verifications" element={<KonfirmasiAkunPage />} />
-        <Route path="/leave-approvals" element={<KonfirmasiIzinPage />} />
-        <Route path="/participants" element={<DataPesertaMagangPage />} />
-        <Route path="/reports" element={<LaporanPage />} />
+
+        {/* Administrator Routes (Protected from Monitoring) */}
+        <Route
+          path="/dashboard"
+          element={
+            <AdminOnlyRoute>
+              <DashboardPage />
+            </AdminOnlyRoute>
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <AdminOnlyRoute>
+              <DashboardPage />
+            </AdminOnlyRoute>
+          }
+        />
+        <Route
+          path="/verifications"
+          element={
+            <AdminOnlyRoute>
+              <KonfirmasiAkunPage />
+            </AdminOnlyRoute>
+          }
+        />
+        <Route
+          path="/leave-approvals"
+          element={
+            <AdminOnlyRoute>
+              <KonfirmasiIzinPage />
+            </AdminOnlyRoute>
+          }
+        />
+        <Route
+          path="/participants"
+          element={
+            <AdminOnlyRoute>
+              <DataPesertaMagangPage />
+            </AdminOnlyRoute>
+          }
+        />
+        <Route
+          path="/reports"
+          element={
+            <AdminOnlyRoute>
+              <LaporanPage />
+            </AdminOnlyRoute>
+          }
+        />
+
+        {/* Monitoring Role Routes (Read-Only) */}
+        <Route
+          path="/monitoring"
+          element={
+            <MonitoringRoute>
+              <MonitoringDashboardPage />
+            </MonitoringRoute>
+          }
+        />
+        <Route
+          path="/monitoring/dashboard"
+          element={
+            <MonitoringRoute>
+              <MonitoringDashboardPage />
+            </MonitoringRoute>
+          }
+        />
+        <Route
+          path="/monitoring/verifications"
+          element={
+            <MonitoringRoute>
+              <MonitoringKonfirmasiAkunPage />
+            </MonitoringRoute>
+          }
+        />
+        <Route
+          path="/monitoring/konfirmasi-akun"
+          element={
+            <MonitoringRoute>
+              <MonitoringKonfirmasiAkunPage />
+            </MonitoringRoute>
+          }
+        />
+        <Route
+          path="/monitoring/leave-approvals"
+          element={
+            <MonitoringRoute>
+              <MonitoringKonfirmasiIzinPage />
+            </MonitoringRoute>
+          }
+        />
+        <Route
+          path="/monitoring/konfirmasi-izin"
+          element={
+            <MonitoringRoute>
+              <MonitoringKonfirmasiIzinPage />
+            </MonitoringRoute>
+          }
+        />
+        <Route
+          path="/monitoring/participants"
+          element={
+            <MonitoringRoute>
+              <MonitoringDataPesertaPage />
+            </MonitoringRoute>
+          }
+        />
+        <Route
+          path="/monitoring/peserta"
+          element={
+            <MonitoringRoute>
+              <MonitoringDataPesertaPage />
+            </MonitoringRoute>
+          }
+        />
+        <Route
+          path="/monitoring/reports"
+          element={
+            <MonitoringRoute>
+              <MonitoringLaporanPage />
+            </MonitoringRoute>
+          }
+        />
+        <Route
+          path="/monitoring/laporan"
+          element={
+            <MonitoringRoute>
+              <MonitoringLaporanPage />
+            </MonitoringRoute>
+          }
+        />
+
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
