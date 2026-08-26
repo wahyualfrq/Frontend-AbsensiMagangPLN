@@ -1,16 +1,37 @@
+import api from './api';
 import { monitoringDummy } from '../data/monitoringDummy';
 
 /**
- * Monitoring Service Layer
- * Returns dummy data locally from src/data/monitoringDummy.js.
- * Structured asynchronously so that switching to real API in the future
- * only requires changing `monitoringDummy.metrics` to `await fetch('/api/dashboard')`.
+ * Monitoring Service Layer (API-First with local dummy fallback)
  */
 export const monitoringService = {
   /**
    * Get Dashboard metrics and history
    */
   async getDashboard(search = '', page = 1) {
+    try {
+      const res = await api.get('/dashboard', { params: { search, page } });
+      if (res && res.success) {
+        return {
+          success: true,
+          metrics: res.metrics || {
+            totalPeserta: res.total_peserta || 50,
+            pesertaHadir: res.peserta_hadir || 43,
+            pesertaWFH: res.peserta_wfh || 5,
+            izinSakit: res.izin_sakit || 2,
+          },
+          unattendedList: res.unattendedList || monitoringDummy.unattendedList,
+          activitySummary: res.activitySummary || monitoringDummy.todayActivity,
+          historyList: res.historyList || monitoringDummy.attendanceHistory,
+          total: res.total || 50,
+          lastPage: res.lastPage || 1,
+        };
+      }
+    } catch (err) {
+      console.warn('[monitoringService.getDashboard]: Falling back to local dataset.');
+    }
+
+    // Local Fallback
     let history = [...monitoringDummy.attendanceHistory];
     let unattended = [...monitoringDummy.unattendedList];
 
@@ -28,7 +49,7 @@ export const monitoringService = {
       );
     }
 
-    return Promise.resolve({
+    return {
       success: true,
       metrics: monitoringDummy.metrics,
       unattendedList: unattended,
@@ -36,13 +57,27 @@ export const monitoringService = {
       historyList: history,
       total: history.length,
       lastPage: Math.max(1, Math.ceil(history.length / 5)),
-    });
+    };
   },
 
   /**
    * Get Account Confirmations
    */
   async getAccountConfirmations(search = '', status = 'all') {
+    try {
+      const res = await api.get('/verifications', { params: { search, status } });
+      if (res && res.success) {
+        return {
+          success: true,
+          confirmations: res.confirmations || res.data || monitoringDummy.accountConfirmations,
+          total: res.total || 0,
+          lastPage: res.last_page || 1,
+        };
+      }
+    } catch (err) {
+      console.warn('[monitoringService.getAccountConfirmations]: Falling back to local dataset.');
+    }
+
     let list = [...monitoringDummy.accountConfirmations];
     if (status !== 'all') {
       list = list.filter((i) => i.status === status);
@@ -56,43 +91,71 @@ export const monitoringService = {
           i.division.toLowerCase().includes(term)
       );
     }
-    return Promise.resolve({
+    return {
       success: true,
       confirmations: list,
       total: list.length,
       lastPage: 1,
-    });
+    };
   },
 
   /**
    * Get Leave Requests
    */
   async getLeaveRequests(search = '', status = 'all') {
-    let list = [...monitoringDummy.leaveRequests];
+    try {
+      const res = await api.get('/pengajuan', { params: { search, status } });
+      if (res && res.success) {
+        return {
+          success: true,
+          requests: res.requests || res.data || monitoringDummy.dummyKonfirmasiIzin,
+          total: res.total_data || res.total || 0,
+          lastPage: res.total_page || 1,
+        };
+      }
+    } catch (err) {
+      console.warn('[monitoringService.getLeaveRequests]: Falling back to local dataset.');
+    }
+
+    let list = [...(monitoringDummy.dummyKonfirmasiIzin || monitoringDummy.leaveRequests)];
     if (status !== 'all') {
-      list = list.filter((i) => i.status === status);
+      list = list.filter((i) => (i.status || '').toLowerCase() === status.toLowerCase());
     }
     if (search) {
       const term = search.toLowerCase();
       list = list.filter(
         (i) =>
-          i.name.toLowerCase().includes(term) ||
-          i.division.toLowerCase().includes(term) ||
-          i.university.toLowerCase().includes(term)
+          (i.nama || i.name || '').toLowerCase().includes(term) ||
+          (i.universitas || i.university || '').toLowerCase().includes(term) ||
+          (i.prodi || '').toLowerCase().includes(term)
       );
     }
-    return Promise.resolve({
+    return {
       success: true,
       requests: list,
       total: list.length,
       lastPage: 1,
-    });
+    };
   },
 
   /**
    * Get Participants List
    */
-  async getParticipants(search = '', status = 'all', division = 'all') {
+  async getParticipants(search = '', status = 'all', division = 'all', page = 1, limit = 10) {
+    try {
+      const res = await api.get('/peserta', { params: { search, status, division, page, limit } });
+      if (res && res.success) {
+        return {
+          success: true,
+          participants: res.participants || res.data || monitoringDummy.participants,
+          total: res.total_data || res.total || 0,
+          lastPage: res.total_page || res.last_page || 1,
+        };
+      }
+    } catch (err) {
+      console.warn('[monitoringService.getParticipants]: Falling back to local dataset.');
+    }
+
     let list = [...monitoringDummy.participants];
     if (status !== 'all') {
       list = list.filter((p) => p.status === status);
@@ -109,18 +172,32 @@ export const monitoringService = {
           p.division.toLowerCase().includes(term)
       );
     }
-    return Promise.resolve({
+    return {
       success: true,
       participants: list,
       total: list.length,
       lastPage: 1,
-    });
+    };
   },
 
   /**
    * Get Reports Data
    */
-  async getReports(search = '') {
+  async getReports(search = '', page = 1, limit = 10) {
+    try {
+      const res = await api.get('/laporan', { params: { search, page, limit } });
+      if (res && res.success) {
+        return {
+          success: true,
+          reports: res.reports || res.data || monitoringDummy.reportsData,
+          total: res.total_data || res.total || 0,
+          lastPage: res.total_page || res.last_page || 1,
+        };
+      }
+    } catch (err) {
+      console.warn('[monitoringService.getReports]: Falling back to local dataset.');
+    }
+
     let list = [...monitoringDummy.reportsData];
     if (search) {
       const term = search.toLowerCase();
@@ -131,11 +208,11 @@ export const monitoringService = {
           r.division.toLowerCase().includes(term)
       );
     }
-    return Promise.resolve({
+    return {
       success: true,
       reports: list,
       total: list.length,
       lastPage: 1,
-    });
+    };
   },
 };

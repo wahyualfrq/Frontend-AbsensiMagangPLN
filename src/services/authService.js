@@ -1,3 +1,5 @@
+import api from './api';
+
 /**
  * Authentication Service for SIMAGANG Roles (Admin, Monitoring, Mentor, Participant)
  */
@@ -17,26 +19,23 @@ export const authService = {
     }
 
     try {
-      // 1. Backend API Call
-      const response = await fetch('/api/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify({ email: trimmedEmail, password: trimmedPassword }),
-      });
+      // 1. Backend API Call via centralized api.js service
+      const res = await api.post('/login', { email: trimmedEmail, password: trimmedPassword });
 
-      if (response.ok) {
-        const data = await response.json();
-        const role = data.role || data.user?.role || (trimmedEmail.includes('monitoring') ? 'monitoring' : 'admin');
-        const userObj = data.user || { id: data.id || 1, email: trimmedEmail, role, name: data.name || (role === 'monitoring' ? 'Monitoring PLN' : 'Administrator PLN') };
+      if (res && (res.success || res.token)) {
+        const role = res.role || res.user?.role || (trimmedEmail.includes('monitoring') ? 'monitoring' : 'admin');
+        const userObj = res.user || {
+          id: res.id || 1,
+          email: trimmedEmail,
+          role,
+          name: res.nama || res.name || (role === 'monitoring' ? 'Monitoring PLN' : 'Administrator PLN'),
+        };
 
-        this.setSession(userObj, data.token || 'auth_token_active');
+        this.setSession(userObj, res.token || 'auth_token_active');
         return { success: true, role, user: userObj };
       }
     } catch (err) {
-      // Fallthrough to client verification
+      console.warn('[authService]: API login error or endpoint offline. Using fallback verification logic.');
     }
 
     // 2. Client-side Authentication Fallback
@@ -73,7 +72,7 @@ export const authService = {
         }
 
         resolve({ success: false, message: 'Email atau password salah.' });
-      }, 500);
+      }, 300);
     });
   },
 
